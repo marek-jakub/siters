@@ -21,13 +21,11 @@
 #pragma GCC diagnostic pop
 #undef main
 
-/* Suppress GLib-GObject validation warnings during tests */
-
 /* ================================================================
    Tests for vulnerability #3: async-signal-safe termination
    ================================================================ */
 
-static void test_signal_handler_terminates_child(void **state) {
+void test_signal_handler_terminates_child(void **state) {
     (void)state;
     pid_t pid = fork();
     if (pid == 0) {
@@ -46,53 +44,3 @@ static void test_signal_handler_terminates_child(void **state) {
     assert_true(WIFEXITED(status));
     assert_int_equal(WEXITSTATUS(status), 0);
 }
-
-/* Suppress GLib-GObject validation warnings during tests */
-static void suppress_gtk_warnings(const gchar *log_domain, GLogLevelFlags log_level,
-                                   const gchar *message, gpointer user_data) {
-    (void) user_data;
-    if (log_domain && g_str_has_prefix(log_domain, "GLib-GObject")) {
-        if (message && g_str_has_prefix(message, "invalid unclassed pointer")) {
-            return;
-        }
-    }
-    g_log_default_handler(log_domain, log_level, message, user_data);
-}
-
-/* ================================================================
-   Main
-   ================================================================ */
-
-int main(void) {
-    g_log_set_handler("GLib-GObject", G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL,
-                      suppress_gtk_warnings, NULL);
-
-    /* Point the logging subsystem at a private temp dir for the whole run so
-       warnings from MuPDF error paths never touch the real state dir. */
-    tests_log_dir = g_dir_make_tmp("siters-tests-log-XXXXXX", NULL);
-    g_setenv("SITERS_LOG_DIR", tests_log_dir, TRUE);
-
-    const struct CMUnitTest tests[] = {
-        /* vulnerability #3: async-signal-safe termination */
-        cmocka_unit_test(test_signal_handler_terminates_child),
-    };
-
-    int rc = cmocka_run_group_tests(tests, NULL, NULL);
-
-    g_unsetenv("SITERS_LOG_DIR");
-    g_free(tests_log_dir);
-    tests_log_dir = NULL;
-    return rc;
-}
-
-
-
-
-
-
-
-
-
-
-
-

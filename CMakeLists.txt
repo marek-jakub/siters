@@ -128,7 +128,8 @@ enable_testing()
 
 # CMocka unit tests
 add_executable(test_siters_unit
-    tests/test_siters_unit.c
+    tests/unit/test_runner.c
+    tests/unit/test_core.c
     tests/unit/test_mocks.c
     tests/unit/test_util.c
     tests/unit/test_window.c

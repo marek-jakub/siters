@@ -6,17 +6,28 @@ This directory contains unit tests and GUI tests for the Siters PDF viewer appli
 
 ### 1. Unit Tests (CMocka)
 
-Located in: `test_siters_unit.c`
+Located in: `tests/unit/` (per-module suites), aggregate runner in `tests/unit/test_runner.c`
 
 **Description:** Unit tests for core functionality using CMocka mocking framework.
+The 39 tests are split into one file per module so each suite lives next to the
+code it covers. Shared pieces live in `test_common.h` (headers for every suite),
+`test_mocks.c/h` (the `__wrap_*` GTK stubs and `setup`/`teardown`), and
+`test_util.c/h` (minimal-PDF writers and the shared `tests_log_dir`).
+`test_core.c` is the only translation unit that `#include`s `src/main.c`, so
+the self-pipe signal-handling internals are exercised from exactly one place.
 
-**Tests included:**
-- `test_create_main_window_returns_window` - Verifies window creation returns valid widget
-- `test_create_main_window_sets_title` - Checks window title is set correctly
-- `test_create_main_window_sets_size` - Validates default window size
-- `test_create_main_window_has_destroy_signal` - Confirms destroy signal is connected
-- `test_create_multiple_windows` - Tests multiple independent window creation
-- `test_create_main_window_type` - Verifies window widget type
+**Suites included:**
+- `test_window.c` - `create_main_window()` (6 tests)
+- `test_links.c` - `has_link_at()` and `is_safe_link_scheme()` (6)
+- `test_view.c` - `widget_to_page_coords()`, `cache_evict_idx()`, `clamp_double_to_int()` (6)
+- `test_search.c` - `search_free()` and search hit-count clamping (3)
+- `test_outline.c` - outline depth guard (3)
+- `test_log.c` - hardened logging (3)
+- `test_sessions.c` - session rename with a highlighted document row (1)
+- `test_scroll.c` - scroll-driven page tracking and row layout (4)
+- `test_document_state.c` - fresh-open vs session-restore state (4)
+- `test_tab_lifecycle.c` - shared teardown helpers (`unload_tab_document`, `free_page_cached_arrays`) (2)
+- `test_core.c` - async-signal-safe termination (1)
 
 **Building unit tests:**
 ```bash
@@ -185,14 +196,13 @@ jobs:
 
 ### Unit Tests Output Example:
 ```
-[==========] Running 6 test(s).
-[       OK ] test_create_main_window_returns_window
-[       OK ] test_create_main_window_sets_title
-[       OK ] test_create_main_window_sets_size
-[       OK ] test_create_main_window_has_destroy_signal
-[       OK ] test_create_multiple_windows
-[       OK ] test_create_main_window_type
-[==========] 6 test(s) run.
+[==========] Running 39 test(s).
+[       OK ] test_create_main_window_calls_gtk_window_new
+[       OK ] test_has_link_at_inside_rectangle
+[       OK ] test_widget_to_page_coords_inside_page
+...
+[==========] 39 test(s) run.
+[  PASSED  ] 39 test(s).
 ```
 
 ### GUI Tests Output Example:
@@ -229,21 +239,27 @@ ok
 
 ### Adding Unit Tests (CMocka)
 
-1. Add new test function to `test_siters_unit.c`:
+1. Add a new test function to the matching suite in `tests/unit/` (e.g. a
+   `widget_to_page_coords()` test goes in `test_view.c`). Test functions are
+   `void test_...(void **state)` (external linkage) so the runner can call them:
 ```c
-static void test_new_feature(void **state) {
+void test_new_feature(void **state) {
     (void) state;
-    
+
     // Setup
     // Test code
-    
+
     assert_int_equal(expected, actual);
 }
 ```
 
-2. Register test in `main()`:
+2. Declare the function in `tests/unit/test_runner.c` and register it in the
+   `tests[]` array:
 ```c
-cmocka_unit_test(test_new_feature),
+void test_new_feature(void **state);
+
+...
+        cmocka_unit_test(test_new_feature),
 ```
 
 ### Adding GUI Tests (Dogtail)
