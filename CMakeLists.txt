@@ -177,6 +177,9 @@ target_include_directories(test_siters_unit
     PRIVATE ${CMAKE_SOURCE_DIR}/src
     PRIVATE ${CMAKE_SOURCE_DIR}/tests/unit
 )
+target_compile_definitions(test_siters_unit
+    PRIVATE TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+)
 
 target_link_libraries(test_siters_unit
     ${MUPDF_STATIC_LIBS}

@@ -16,6 +16,7 @@ typedef struct {
     double target_fraction; /* Saved fraction within page */
     int target_page;        /* Target page number (0-based) */
     double target_zoom;     /* Target zoom level */
+    double target_scroll;   /* Exact scroll position to verify after GTK layout settles */
     guint source_id;        /* Active idle source id for cancellation */
 } RestoreState;
 

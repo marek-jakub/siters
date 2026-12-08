@@ -171,6 +171,35 @@ static gboolean do_initial_scroll_stage(gpointer user_data) {
             /* Timeout, proceed anyway */
         }
 
+        /* The page dimensions alone are not enough: GTK may still be applying
+           the rebuilt size request. Do not calculate or clamp against a scroll
+           range that has not reached the target page yet. */
+        gboolean range_ready = TRUE;
+        if (tab->layout_mode == 2) {
+            if (tab->h_scrollbar) {
+                GtkAdjustment *sadj = gtk_range_get_adjustment(GTK_RANGE(tab->h_scrollbar));
+                double upper = gtk_adjustment_get_upper(sadj);
+                double target_x = 0.0;
+                const double spacing = 6.0;
+                double scale = get_ppi_scale(tab);
+                for (int i = 0; i < restore->target_page; ++i) {
+                    target_x += tab->cached_page_widths[i] * scale + spacing;
+                }
+                range_ready = upper >= target_x + 1.0;
+            }
+        } else {
+            GtkAdjustment *vadj = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(tab->scrolled));
+            double upper = gtk_adjustment_get_upper(vadj);
+            double target_y = calculate_page_top_offset_ppi(tab, restore->target_page);
+            range_ready = upper >= target_y + page_h;
+        }
+
+        if (!range_ready && restore->settle_attempts < 20) {
+            restore->settle_attempts++;
+            restore->source_id = g_idle_add(do_initial_scroll_stage, restore);
+            return FALSE;
+        }
+
         /* Move to measurement stage */
         restore->restore_stage = 2;
         restore->source_id = g_idle_add(do_initial_scroll_stage, restore);
@@ -197,6 +226,7 @@ static gboolean do_initial_scroll_stage(gpointer user_data) {
                 double page_size = gtk_adjustment_get_page_size(sadj);
                 if (target_scroll > upper - page_size) target_scroll = upper - page_size;
                 if (target_scroll < 0) target_scroll = 0;
+                restore->target_scroll = target_scroll;
                 gtk_adjustment_set_value(sadj, target_scroll);
             }
         } else {
@@ -221,6 +251,7 @@ static gboolean do_initial_scroll_stage(gpointer user_data) {
             if (target_scroll < 0) target_scroll = 0;  /* In case page_size > upper */
 
             /* Set the scroll position */
+            restore->target_scroll = target_scroll;
             gtk_adjustment_set_value(vadj, target_scroll);
         }
 
@@ -243,6 +274,18 @@ static gboolean do_initial_scroll_stage(gpointer user_data) {
         } else {
             GtkAdjustment *vadj = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(tab->scrolled));
             actual_scroll = gtk_adjustment_get_value(vadj);
+        }
+
+        /* GTK can process the adjustment update and subsequent size allocation
+           in separate idle cycles. If the value is still page 1 (or otherwise
+           not at the saved position), reapply it instead of finalizing the
+           restore and leaving the document visually at the wrong page. */
+        if (fabs(actual_scroll - restore->target_scroll) > 1.0 &&
+            restore->settle_attempts < 20) {
+            restore->settle_attempts++;
+            restore->restore_stage = 2;
+            restore->source_id = g_idle_add(do_initial_scroll_stage, restore);
+            return FALSE;
         }
 
         /* Update cur_page based on actual scroll position */

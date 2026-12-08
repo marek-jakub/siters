@@ -408,7 +408,9 @@ int pdfr_search_page(PdfrDoc *doc, int page_idx,
     int hit_mark = 0;
     int n = 0;
     fz_var(n);
+    fz_var(hit_mark);
     fz_var(max_matches);
+    fz_var(quads);
     fz_try(ctx) {
         n = fz_search_page_number(ctx, doc->doc, page_idx, text, &hit_mark, quads, max_matches);
     }
