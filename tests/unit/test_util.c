@@ -39,7 +39,7 @@ void write_text_pdf(const char *path, int repeat) {
     g_string_append_printf(pdf, "xref\n0 6\n0000000000 65535 f \n");
     for (int i = 1; i <= 5; i++)
         g_string_append_printf(pdf, "%010ld 00000 n \n", offsets[i]);
-    g_string_append_printf(pdf, "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%ld\n%%%%EOF\n", xref_pos);
+    g_string_append_printf(pdf, "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%ld\n%%EOF\n", xref_pos);
 
     g_file_set_contents(path, pdf->str, -1, NULL);
 

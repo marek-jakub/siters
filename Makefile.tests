@@ -42,7 +42,7 @@ build-app:
 
 build-unit-tests:
 	@echo "Building unit tests..."
-	$(CC) $(CFLAGS) -o $(UNIT_TEST_TARGET) $(UNIT_TEST_SRC) $(LIBS) \
+	$(CC) $(CFLAGS) -DTEST_SOURCE_DIR=\"$(CURDIR)\" -o $(UNIT_TEST_TARGET) $(UNIT_TEST_SRC) $(LIBS) \
 		-Wl,--wrap=fmodf \
 		-Wl,--wrap=fmod \
 		-Wl,--wrap=gtk_window_new \

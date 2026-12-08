@@ -19,7 +19,7 @@ static void setup_tab_scroll_test(TabData *tab, int n_pages) {
     tab->layout_mode = 0;
     tab->n_pages = n_pages;
     tab->zoom = 72.0; /* get_ppi_scale → 1.0 */
-    tab->scrolled = (GtkWidget *)0x1;
+    tab->scrolled = gtk_scrolled_window_new(NULL, NULL);
     tab->cached_page_widths = g_malloc(sizeof(double) * n_pages);
     tab->cached_page_heights = g_malloc(sizeof(double) * n_pages);
     for (int i = 0; i < n_pages; i++) {
@@ -30,6 +30,10 @@ static void setup_tab_scroll_test(TabData *tab, int n_pages) {
 
 static void teardown_tab_scroll_test(TabData *tab) {
     cancel_doc_model_debounce(tab);
+    if (tab->h_scrollbar)
+        gtk_widget_destroy(tab->h_scrollbar);
+    if (tab->scrolled)
+        gtk_widget_destroy(tab->scrolled);
     g_free(tab->cached_page_widths);
     g_free(tab->cached_page_heights);
     tab->cached_page_widths = NULL;
@@ -122,7 +126,7 @@ void test_row_layout_fits_viewport_stays_first_page(void **state) {
     mock_vadjustment_obj = vadj_other;
     mock_sadj_obj = adj;
     mock_adjustment_value = 0.0;
-    tab.h_scrollbar = (GtkWidget *)0x1;
+    tab.h_scrollbar = gtk_scrollbar_new(GTK_ORIENTATION_HORIZONTAL, NULL);
     tab.cur_page = 0;
 
     on_scroll_value_changed(adj, &tab);
