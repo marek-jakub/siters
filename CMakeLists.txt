@@ -173,7 +173,10 @@ add_executable(test_siters_unit
     src/log.c
 )
 
-target_include_directories(test_siters_unit PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests/unit)
+target_include_directories(test_siters_unit
+    PRIVATE ${CMAKE_SOURCE_DIR}/src
+    PRIVATE ${CMAKE_SOURCE_DIR}/tests/unit
+)
 
 target_link_libraries(test_siters_unit
     ${MUPDF_STATIC_LIBS}
