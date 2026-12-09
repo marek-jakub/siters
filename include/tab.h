@@ -3,7 +3,6 @@
 
 #include <gtk/gtk.h>
 #include "pdf.h"
-#include "document_model.h"
 
 /* Forward-declared opaque struct (defined in tab.h below) */
 typedef struct TabDataStruct TabData;
