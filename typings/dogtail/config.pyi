@@ -1,7 +1,7 @@
 """Dogtail type stub -- configuration.
 
 Dogtail ships without type information; this stub lets pyright/basedpyright
-type-check its use in tests/test_siters_gui.py.
+type-check its use in tests/gui/.
 
 Only the fields the tests actually set are declared (debug_file,
 debug_searching; see test setUp). Dogtail's real Config has many more

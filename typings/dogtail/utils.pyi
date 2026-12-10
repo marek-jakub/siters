@@ -1,7 +1,7 @@
 """Dogtail type stub -- launch helper.
 
 Dogtail ships without type information; this stub lets pyright/basedpyright
-type-check its use in tests/test_siters_gui.py.
+type-check its use in tests/gui/.
 
 `run(...)` launches the app under test. It is declared with an explicit,
 narrowed signature (source, timeout, dumb) matching how the tests call it:

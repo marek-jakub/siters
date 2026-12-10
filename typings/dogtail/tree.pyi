@@ -1,6 +1,6 @@
 """Dogtail type stub.
 
-Dogtail (the AT-SPI GUI-automation library used by tests/test_siters_gui.py)
+Dogtail (the AT-SPI GUI-automation library used by tests/gui/)
 ships without type information, so pyright/basedpyright would otherwise report
 "Stub file not found for dogtail" and treat all dogtail calls as untyped.
 

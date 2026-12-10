@@ -1,7 +1,7 @@
 """Dogtail type stub -- re-export marker.
 
 This package directory (typings/dogtail/) contains hand-written type stubs so
-pyright/basedpyright can type-check tests/test_siters_gui.py, which uses the
+pyright/basedpyright can type-check the GUI tests in tests/gui/, which use the
 dogtail GUI-automation library. Dogtail provides no type information of its
 own; the `<repo root>/typings/` `stubPath` causes these files to be loaded
 automatically.

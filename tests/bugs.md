@@ -247,7 +247,7 @@ const gchar *cfg_override = g_getenv("SITERS_CONFIG_DIR");
 const gchar *config_dir = cfg_override ? cfg_override : g_get_user_config_dir();
 gchar *app_config_dir = g_build_filename(config_dir, "siters", NULL);
 ```
-Applied in both `save_state()` and `load_state()`. Developers set `export SITERS_CONFIG_DIR=/tmp/siters-config` before running the dev binary. The unit test suite (`test_siters_gui.py`) also uses this variable via `setUpClass` for test isolation.
+Applied in both `save_state()` and `load_state()`. Developers set `export SITERS_CONFIG_DIR=/tmp/siters-config` before running the dev binary. The GUI test suite (`tests/gui/`) also uses this variable via `setUpClass` for test isolation.
 
 ---
 

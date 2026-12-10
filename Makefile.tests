@@ -27,9 +27,6 @@ UNIT_TEST_SRC=tests/unit/test_runner.c tests/unit/test_core.c tests/unit/test_mo
               src/document_model.c src/pdf_mupdf.c src/glibc_compat.c src/log.c
 UNIT_TEST_TARGET=test_siters_unit
 
-# GUI tests
-GUI_TEST_SRC=tests/test_siters_gui.py
-
 .PHONY: all build-app build-unit-tests run-unit-tests run-gui-tests clean help
 
 all: build-app build-unit-tests help
@@ -69,7 +66,7 @@ run-gui-tests: build-app
 	@echo "These tests verify basic app functionality"
 	@echo "without relying on full AT-SPI accessibility."
 	@echo ""
-	@python3 tests/test_siters_gui.py
+	@python3 -m unittest discover -s tests/gui -t tests -v
 
 test: run-unit-tests
 	@echo "Unit tests completed."

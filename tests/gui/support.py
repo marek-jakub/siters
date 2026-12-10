@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import time
 import unittest
@@ -19,11 +20,13 @@ type JsonValue = (
     None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 )
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 
 class SitersGUITestCase(unittest.TestCase, AccessibilityMixin, X11InputMixin):
     """Base test case with isolated config and application lifecycle handling."""
 
-    app: Node | None = None
+    app: subprocess.Popen[bytes] | None = None
     siters_binary: str = "siters"
     temp_config_dir: str | None = None
 
@@ -33,8 +36,7 @@ class SitersGUITestCase(unittest.TestCase, AccessibilityMixin, X11InputMixin):
         config.config.debug_file = "/tmp/"
         config.config.debug_searching = False
 
-        repo_root = Path(__file__).resolve().parents[2]
-        build_binary = repo_root / "build" / "siters"
+        build_binary = PROJECT_ROOT / "build" / "siters"
         cls.siters_binary = str(build_binary) if build_binary.exists() else "siters"
 
         cls.temp_config_dir = tempfile.mkdtemp(prefix="siters_test_")
@@ -67,14 +69,19 @@ class SitersGUITestCase(unittest.TestCase, AccessibilityMixin, X11InputMixin):
     def tearDown(self):
         if self.app:
             try:
-                self.app.kill()
+                self._stop_app()
                 time.sleep(0.5)
             except Exception:
                 pass
 
+    def _stop_app(self) -> None:
+        if self.app and self.app.poll() is None:
+            self.app.kill()
+            self.app.wait(timeout=2)
+
     def _restart_app(self) -> None:
         if self.app:
-            self.app.kill()
+            self._stop_app()
             time.sleep(0.5)
         self.app = run(self.siters_binary, timeout=5, dumb=True)
 
@@ -119,5 +126,23 @@ class SitersGUITestCase(unittest.TestCase, AccessibilityMixin, X11InputMixin):
         with open(config_file, "w") as config_file_handle:
             json.dump(config_data, config_file_handle, indent=2)
 
+    def _reset_config(self) -> str:
+        """Clear and recreate this test class's isolated application config."""
+        if not self.temp_config_dir:
+            raise RuntimeError("GUI test config directory was not initialized")
+        config_path = Path(self.temp_config_dir) / "siters"
+        if config_path.exists():
+            shutil.rmtree(config_path)
+        config_path.mkdir(parents=True)
+        return str(config_path)
 
-__all__ = ["JsonValue", "Node", "SitersGUITestCase", "config", "root", "run"]
+
+__all__ = [
+    "JsonValue",
+    "Node",
+    "PROJECT_ROOT",
+    "SitersGUITestCase",
+    "config",
+    "root",
+    "run",
+]

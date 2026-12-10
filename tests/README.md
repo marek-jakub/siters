@@ -53,65 +53,34 @@ sudo apt install libcmocka-dev libgtk-3-dev
 
 ### 2. GUI Tests (Dogtail)
 
-Located in: `test_siters_gui.py`
+Located in: `tests/gui/`
 
-**Description:** GUI tests for the Siters application using Dogtail and AT-SPI accessibility framework.
-
-**Test classes:**
-
-- `TestSitersWindowProperties` - Tests window properties
-  - `test_window_exists` - Verifies main window exists
-  - `test_window_title` - Checks window title
-  - `test_window_is_visible` - Validates window visibility
-
-- `TestSitersApplicationBehavior` - Tests application behavior
-  - `test_application_launches` - Verifies successful launch
-  - `test_application_responsive` - Checks responsiveness
-  - `test_window_can_be_closed` - Tests graceful shutdown
-
-- `TestSitersWindowControls` - Tests window controls and UI elements
-  - `test_find_window_frame` - Attempts to find window frame
-  - `test_application_focus` - Verifies focus capability
-
-- `TestSitersAccessibility` - Tests AT-SPI accessibility
-  - `test_accessible_application_name` - Checks accessible name
-  - `test_accessible_role` - Validates accessible role
+**Description:** GUI tests use Dogtail and AT-SPI to cover application startup,
+toolbar/sidebar behavior, PDF opening, and session management. Shared startup,
+configuration isolation, accessibility helpers, and X11 input helpers live in
+separate support modules. Session tests initialize their own configuration and
+do not depend on test execution order.
 
 **Running GUI tests:**
 ```bash
 make -f Makefile.tests run-gui-tests
+# Or run unittest discovery directly:
+python3 -m unittest discover -s tests/gui -t tests -v
 ```
 
 **Requirements:**
-- Python 3
-- Dogtail package
-- PyAtSpi and PyGObject (AT-SPI Python bindings)
-- X11 display server
-- AT-SPI accessibility daemon running
+- Python 3, Dogtail, PyAtSpi, and PyGObject
+- A working X11 display and AT-SPI accessibility daemon
+- `xwininfo`, `wmctrl`, and Python Xlib for the PDF file chooser input helpers
 
-**Install dependencies:**
-```bash
-pip install dogtail python3-pyatspi PyGObject
-```
-
-**Important Notes:**
-- GUI tests require the AT-SPI accessibility daemon to be running
-- If accessibility is not available, tests will gracefully skip with a message
-- For interactive testing on Linux desktop, ensure accessibility is enabled:
-  ```bash
-  systemctl --user start at-spi-dbus-bus.service
-  ```
+GUI tests skip when the display or app startup is unavailable. Some AT-SPI
+checks may also skip when the accessibility bridge cannot find the app.
 
 **Run with Xvfb (headless):**
 ```bash
 sudo apt install xvfb
-xvfb-run -a python3 tests/test_siters_gui.py
+xvfb-run -a python3 -m unittest discover -s tests/gui -t tests -v
 ```
-
-**When to expect test results:**
-- **Tests run**: When X11 display and AT-SPI daemon are available
-- **Tests skip**: When accessibility is not available (non-GUI environment, headless server)
-- Both outcomes are acceptable and expected depending on environment
 
 ## Configuration Isolation
 
@@ -126,7 +95,7 @@ cmake --build build
 SITERS_CONFIG_DIR=/tmp/siters-dev ./build/siters
 ```
 
-The GUI tests (`test_siters_gui.py`) already do this automatically –
+The GUI tests already do this automatically –
 `SitersGUITestCase.setUpClass` creates a temp directory and sets
 `SITERS_CONFIG_DIR` before any test method runs, then `tearDownClass`
 cleans it up.
@@ -207,11 +176,8 @@ jobs:
 
 ### GUI Tests Output Example:
 ```
-test_application_is_process (__main__.TestSitersBasicOperation.test_application_is_process)
-Test that Siters process is running. ... ok
-test_application_starts (__main__.TestSitersBasicOperation.test_application_starts)
-Test that Siters application starts and can be accessed via AT-SPI. ... SUCCESS: Application is accessible via AT-SPI
-ok
+test_application_is_process (gui.test_basic.TestSitersBasicOperation) ... ok
+test_application_starts (gui.test_basic.TestSitersBasicOperation) ... ok
 ...
 ```
 
@@ -233,7 +199,7 @@ ok
 ### Tests timeout or fail
 - Check system resources (CPU, memory)
 - Increase timeouts in test files if necessary
-- Run single test class: `python3 -m unittest test_siters_gui.TestSitersWindowProperties`
+- Run one test module: `python3 -m unittest discover -s tests/gui -t tests -p 'test_sessions.py' -v`
 
 ## Adding New Tests
 
@@ -264,7 +230,8 @@ void test_new_feature(void **state);
 
 ### Adding GUI Tests (Dogtail)
 
-1. Add new test class to `test_siters_gui.py`:
+1. Add a test class to the relevant module under `tests/gui/` (or create a
+   focused `test_*.py` module):
 ```python
 class TestNewFeature(SitersGUITestCase):
     def test_new_behavior(self):
@@ -276,7 +243,7 @@ class TestNewFeature(SitersGUITestCase):
             self.fail(f"Test failed: {e}")
 ```
 
-2. Add to test suite in `suite()` function
+2. Unittest discovery will find the class and its `test_*` methods automatically.
 
 ## Resources
 
